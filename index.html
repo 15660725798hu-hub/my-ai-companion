@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My AI Companion</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#100d1c;color:#fff;
+ font-family:Arial,"Microsoft YaHei",sans-serif;
+}
+header{
+ padding:20px;background:#211735;
+ display:flex;align-items:center;gap:12px;
+ border-bottom:1px solid #49345e;
+}
+.avatar{
+ width:48px;height:48px;border-radius:50%;
+ background:linear-gradient(135deg,#bd8cff,#5631a5);
+ display:grid;place-items:center;font-size:25px;
+}
+header small{color:#c5a8e8}
+main{padding:18px;max-width:650px;margin:auto}
+h2{margin:8px 0}
+.msg{
+ padding:13px 16px;border-radius:16px;
+ margin:15px 0;line-height:1.7;
+ max-width:90%;white-space:pre-wrap;
+}
+.ai{background:#302341;border:1px solid #61477d}
+.me{background:#6941a0;margin-left:auto}
+.controls{
+ display:flex;gap:10px;flex-wrap:wrap;margin:16px 0;
+}
+button,select{
+ border:1px solid #76549b;background:#302341;
+ color:white;border-radius:12px;padding:11px;
+}
+button:active{background:#8053b5}
+#chat{min-height:45vh}
+textarea{
+ width:100%;background:#211735;color:white;
+ border:1px solid #76549b;border-radius:14px;
+ padding:14px;font-size:16px;resize:vertical;
+}
+.send{background:#8653bd;border:0;padding:14px 25px}
+.row{display:flex;gap:9px;margin-top:10px}
+.row button{flex:1}
+.hint{color:#aa9bbd;font-size:12px;line-height:1.7}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="avatar">雪</div>
+ <div>
+  <strong>小雪</strong><br>
+  <small>你的 AI 伴侣 · 在线界面测试版</small>
+ </div>
+</header>
+
+<main>
+ <h2>你好呀 ❤️</h2>
+ <div id="chat">
+  <div class="msg ai">
+   你好呀，终于见到你了。
+   今天过得怎么样？我陪你聊聊。
+  </div>
+ </div>
+
+ <div class="controls">
+  <label>
+   <input type="checkbox" id="auto" checked>
+   自动朗读
+  </label>
+  <select id="emotion">
+   <option value="gentle">温柔</option>
+   <option value="happy">开心</option>
+   <option value="shy">害羞</option>
+   <option value="sad">难过</option>
+   <option value="angry">生气</option>
+   <option value="surprised">惊讶</option>
+  </select>
+  <button onclick="stopVoice()">停止语音</button>
+ </div>
+
+ <textarea id="input" rows="3"
+ placeholder="想对小雪说什么？"></textarea>
+
+ <div class="row">
+  <button class="send" onclick="sendMessage()">发送</button>
+  <button onclick="speakLast()">朗读上一条</button>
+ </div>
+
+ <p class="hint">
+  当前为第一阶段界面测试版。聊天记录保存在本机浏览器。
+  在线 AI 对话和图片生成将在下一阶段接入。
+ </p>
+</main>
+
+<script>
+const chat=document.getElementById("chat");
+const input=document.getElementById("input");
+
+let history=JSON.parse(
+ localStorage.getItem("snow_history")||"[]"
+);
+
+function addMessage(text,type,save=true){
+ const div=document.createElement("div");
+ div.className="msg "+type;
+ div.textContent=text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+
+ if(save){
+  history.push({text,type});
+  localStorage.setItem(
+   "snow_history",JSON.stringify(history)
+  );
+ }
+}
+
+history.forEach(m=>addMessage(m.text,m.type,false));
+
+const emotionStyle={
+ gentle:[0.92,0.98],
+ happy:[1.04,1.04],
+ shy:[0.90,1.0],
+ sad:[0.85,0.92],
+ angry:[1.0,0.95],
+ surprised:[1.06,1.08]
+};
+
+function speak(text){
+ if(!("speechSynthesis" in window)){
+  alert("当前浏览器不支持语音朗读");
+  return;
+ }
+
+ speechSynthesis.cancel();
+
+ const u=new SpeechSynthesisUtterance(text);
+ const style=emotionStyle[
+  document.getElementById("emotion").value
+ ]||emotionStyle.gentle;
+
+ u.lang="zh-CN";
+ u.rate=style[0];
+ u.pitch=style[1];
+
+ const voices=speechSynthesis.getVoices();
+ const zh=voices.find(v=>
+  v.lang.toLowerCase().includes("zh")
+ );
+
+ if(zh)u.voice=zh;
+ speechSynthesis.speak(u);
+}
+
+function stopVoice(){
+ speechSynthesis.cancel();
+}
+
+function speakLast(){
+ const last=history.filter(m=>m.type==="ai").pop();
+ if(last)speak(last.text);
+}
+
+function sendMessage(){
+ const text=input.value.trim();
+ if(!text)return;
+
+ addMessage(text,"me");
+ input.value="";
+
+ // 第一阶段：界面测试回复
+ const reply="我听到啦。等我们接入 AI 聊天服务后，我就能真正理解你的话并自然地回应你了。";
+ addMessage(reply,"ai");
+
+ if(document.getElementById("auto").checked){
+  speak(reply);
+ }
+}
+</script>
+</body>
+</html>
